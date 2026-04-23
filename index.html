@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>سلة الأردن - كاميرا مباشرة لمسح QR</title>
+    <!-- مكتبة Html5-QRCode لمسح الكاميرا -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <!-- Font Awesome 6 (أيقونات) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Cairo', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #010101);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* تصميم 3D زجاجي */
+        .glass-3d {
+            background: rgba(10, 20, 40, 0.65);
+            backdrop-filter: blur(14px);
+            border-radius: 48px;
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(0, 255, 255, 0.1) inset, 0 8px 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .app-container {
+            max-width: 1300px;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            justify-content: center;
+        }
+
+        .scanner-panel {
+            flex: 1.2;
+            min-width: 300px;
+            backdrop-filter: blur(12px);
+        }
+
+        .cart-panel {
+            flex: 1;
+            min-width: 340px;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 40px;
+            padding: 24px 20px;
+            border: 1px solid #0ff3;
+            box-shadow: 0 20px 35px -10px black;
+        }
+
+        .neon-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0ff, #3a86ff, #7700ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 8px cyan;
+            letter-spacing: -0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .scanner-header, .cart-header {
+            border-bottom: 2px solid #0ff8;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #qr-reader {
+            width: 100%;
+            border-radius: 32px;
+            overflow: hidden;
+            background: #000000aa;
+            box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.6), 0 10px 25px rgba(0,0,0,0.6);
+        }
+        #qr-reader video {
+            border-radius: 28px;
+            width: 100%;
+        }
+
+        .status-msg {
+            background: #0a1020cc;
+            border-radius: 28px;
+            padding: 14px;
+            margin-top: 18px;
+            text-align: center;
+            color: #b0f0ff;
+            font-size: 0.9rem;
+            border: 1px solid cyan;
+            box-shadow: 0 0 8px rgba(0,255,255,0.2);
+        }
+
+        /* سلة المنتجات بدون أزرار تعديل */
+        .cart-items {
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 6px;
+            margin-bottom: 25px;
+        }
+        .cart-item {
+            background: linear-gradient(145deg, rgba(0, 20, 50, 0.8), rgba(0, 5, 20, 0.9));
+            border-radius: 32px;
+            padding: 16px 20px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            backdrop-filter: blur(4px);
+            border: 1px solid #0ff5;
+            transition: 0.2s;
+        }
+        .item-info {
+            flex: 3;
+        }
+        .item-name {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: white;
+            text-shadow: 0 0 4px cyan;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .item-price {
+            color: #0ff;
+            font-weight: bold;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            margin-top: 5px;
+        }
+        .item-qty-badge {
+            background: #0ff22a;
+            background: linear-gradient(145deg, #0ff, #0a5f9e);
+            padding: 5px 14px;
+            border-radius: 40px;
+            color: black;
+            font-weight: bold;
+            font-size: 1.1rem;
+            min-width: 70px;
+            text-align: center;
+            box-shadow: 0 0 6px cyan;
+        }
+        .item-total {
+            font-weight: bold;
+            color: #ffd966;
+            font-size: 1.2rem;
+            min-width: 90px;
+            text-align: right;
+            background: #00000066;
+            padding: 6px 12px;
+            border-radius: 40px;
+        }
+
+        .total-section {
+            margin-top: 10px;
+            border-top: 2px dashed cyan;
+            padding-top: 20px;
+        }
+        .total-price {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, gold, #ffaa44);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+        }
+        .clear-btn {
+            background: #1a1f2e;
+            border: 1px solid #ff7777;
+            color: #ffaaaa;
+            padding: 12px;
+            border-radius: 60px;
+            width: 100%;
+            margin-top: 18px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+        .clear-btn:hover {
+            background: #ff3333;
+            color: white;
+            border-color: white;
+            box-shadow: 0 0 12px red;
+        }
+
+        @media (max-width: 780px) {
+            .app-container { flex-direction: column; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #010101;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: cyan;
+            border-radius: 10px;
+        }
+        .demo-hint {
+            font-size: 12px;
+            background: #0a1428aa;
+            border-radius: 20px;
+            padding: 10px;
+            margin-top: 15px;
+            text-align: center;
+            color: #9cf;
+        }
+        button {
+            background: none;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- لوحة الكاميرا (تعمل مباشرة) -->
+    <div class="scanner-panel glass-3d" style="padding: 25px 22px;">
+        <div class="scanner-header">
+            <div class="neon-title"><i class="fas fa-camera-retro"></i> ماسح QR الأردن</div>
+            <i class="fas fa-qrcode" style="color: cyan; font-size: 2rem; filter: drop-shadow(0 0 5px cyan);"></i>
+        </div>
+        <div id="qr-reader" style="width:100%;"></div>
+        <div class="status-msg" id="scan-status">
+            <i class="fas fa-spinner fa-pulse"></i> جارٍ تشغيل الكاميرا... يُرجى منح الإذن
+        </div>
+        <div class="demo-hint">
+            <i class="fas fa-info-circle"></i> وجّه الكاميرا إلى <strong>QR code</strong> المنتج ليُضاف تلقائياً إلى السلة.<br>
+            <span style="color:#0ff;">✅ أمثلة: </span> "biscuit-jod" (بسكويت 0.75 دينار)، "soda-fizz" (عصير غازي 1.50 دينار)
+        </div>
+    </div>
+
+    <!-- سلة التسوق -->
+    <div class="cart-panel">
+        <div class="cart-header">
+            <div class="neon-title"><i class="fas fa-shopping-basket"></i> سلّة المشتريات</div>
+            <i class="fas fa-crown" style="color: cyan; font-size: 1.6rem;"></i>
+        </div>
+        <div id="cart-items-container" class="cart-items">
+            <div style="text-align:center; color:#aaa; padding:40px;"><i class="fas fa-camera"></i> امسح QR كود أي منتج<br>سيظهر هنا مع السعر</div>
+        </div>
+        <div class="total-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:1.3rem;">
+                <span><i class="fas fa-dinar-sign"></i> الإجمالي النهائي:</span>
+                <span id="final-total" class="total-price" style="font-size:2rem;">0.00 JOD</span>
+            </div>
+            <button id="clear-cart-btn" class="clear-btn"><i class="fas fa-trash-alt"></i> تفريغ السلة بالكامل</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ======================== قاعدة بيانات المنتجات في الأردن (بالدينار الأردني) ==================
+    // كل منتج له معرف فريد (المفتاح) واسم وسعر (JOD)
+    const productsDB = {
+        "biscuit-jod": {
+            name: "🍪 بسكويت بالشوكولاتة",
+            price: 0.75,
+            currency: "JOD"
+        },
+        "cracker-delight": {
+            name: "🧇 بسكويت مالح مقرمش",
+            price: 0.50,
+            currency: "JOD"
+        },
+        "soda-fizz": {
+            name: "🥤 عصير غازي (كولا)",
+            price: 1.50,
+            currency: "JOD"
+        },
+        "soda-orange": {
+            name: "🍊 عصير غازي برتقال",
+            price: 1.50,
+            currency: "JOD"
+        },
+        "chips-snack": {
+            name: "🍟 رقائق بطاطس حارة",
+            price: 0.90,
+            currency: "JOD"
+        },
+        "energy-drink": {
+            name: "⚡ مشروب طاقة فوار",
+            price: 2.00,
+            currency: "JOD"
+        },
+        "chocolate-bar": {
+            name: "🍫 شوكولاتة بالحليب",
+            price: 1.25,
+            currency: "JOD"
+        },
+        "water-bottle": {
+            name: "💧 ماء معدني (1 لتر)",
+            price: 0.35,
+            currency: "JOD"
+        }
+    };
+
+    // سلة المستخدم: كل عنصر يحتوي على productId, name, price, quantity
+    let cart = [];
+
+    // عناصر DOM
+    const cartContainer = document.getElementById('cart-items-container');
+    const finalTotalSpan = document.getElementById('final-total');
+    const clearCartBtn = document.getElementById('clear-cart-btn');
+    const statusDiv = document.getElementById('scan-status');
+
+    // كائن QR scanner
+    let html5QrCode = null;
+    let isScanning = false;
+
+    // ========== وظائف السلة ==========
+    // عرض السلة بشكل بسيط (بدون أزرار زيادة/نقصان/حذف) - فقط عرض الكمية والسعر الإجمالي لكل منتج
+    function renderCart() {
+        if (!cartContainer) return;
+        if (cart.length === 0) {
+            cartContainer.innerHTML = `<div style="text-align:center; color:#aaa; padding:40px;"><i class="fas fa-barcode"></i> السلة فارغة، امسح QR كود لإضافة المنتجات</div>`;
+            finalTotalSpan.innerText = "0.00 JOD";
+            return;
+        }
+
+        let totalSum = 0;
+        let html = '';
+        for (let i = 0; i < cart.length; i++) {
+            const item = cart[i];
+            const itemTotal = item.price * item.quantity;
+            totalSum += itemTotal;
+            html += `
+                <div class="cart-item">
+                    <div class="item-info">
+                        <div class="item-name">
+                            ${item.name} 
+                            <span style="font-size:0.8rem; background:#00000077; padding:2px 8px; border-radius:30px;">${item.productId}</span>
+                        </div>
+                        <div class="item-price">${item.price.toFixed(3)} دينار أردني / للقطعة</div>
+                    </div>
+                    <div class="item-qty-badge">
+                        <i class="fas fa-boxes"></i> الكمية: ${item.quantity}
+                    </div>
+                    <div class="item-total">
+                        <i class="fas fa-coins"></i> ${itemTotal.toFixed(3)} JOD
+                    </div>
+                </div>
+            `;
+        }
+        cartContainer.innerHTML = html;
+        finalTotalSpan.innerText = totalSum.toFixed(3) + " JOD";
+    }
+
+    // حفظ السلة في localStorage
+    function saveCartToLocal() {
+        localStorage.setItem('jordanQRCart_v2', JSON.stringify(cart));
+    }
+
+    // تحميل السلة من localStorage
+    function loadCartFromLocal() {
+        const saved = localStorage.getItem('jordanQRCart_v2');
+        if (saved) {
+            try {
+                cart = JSON.parse(saved);
+                if (!Array.isArray(cart)) cart = [];
+                renderCart();
+            } catch(e) { cart = []; renderCart(); }
+        } else {
+            cart = [];
+            renderCart();
+        }
+    }
+
+    // إضافة منتج إلى السلة (عند مسح QR code)
+    // إذا كان المنتج موجوداً بالفعل، نزيد الكمية بمقدار 1 (لأن المستخدم يريد إضافة وحدة جديدة)
+    // بدون أي أزرار تعديل، المستخدم كل مسحة = إضافة منتج إضافي من نفس النوع.
+    function addProductToCart(productId, productName, productPrice) {
+        const existingIndex = cart.findIndex(item => item.productId === productId);
+        if (existingIndex !== -1) {
+            // المنتج موجود -> زيادة الكمية بواحد
+            cart[existingIndex].quantity += 1;
+            // رسالة تأكيد
+            if (statusDiv) {
+                statusDiv.innerHTML = `<i class="fas fa-plus-circle"></i> +1 ${productName} | السعر الإجمالي للصنف الآن: ${(cart[existingIndex].quantity * productPrice).toFixed(3)} JOD`;
+                setTimeout(() => {
+                    if (statusDiv && statusDiv.innerHTML.includes("+1")) 
+                        statusDiv.innerHTML = `<i class="fas fa-camera"></i> الكاميرا تعمل، وجّه QR code لأي منتج آخر`;
+                }, 2000);
+            }
+        } else {
+            // منتج جديد
+            cart.push({
+                productId: productId,
+                name: productName,
+                price: productPrice,
+                quantity: 1
+            });
+            if (statusDiv) {
+                statusDiv.innerHTML = `<i class="fas fa-cart-plus"></i> تمت إضافة ${productName} (${productPrice.toFixed(3)} JOD) إلى السلة`;
+                setTimeout(() => {
+                    if (statusDiv && statusDiv.innerHTML.includes("تمت إضافة")) 
+                        statusDiv.innerHTML = `<i class="fas fa-camera"></i> الكاميرا جاهزة، امسح QR آخر لإضافة المزيد`;
+                }, 2300);
+            }
+        }
+        renderCart();
+        saveCartToLocal();
+    }
+
+    // تفريغ السلة بالكامل
+    function clearCart() {
+        if (cart.length === 0) {
+            if (statusDiv) statusDiv.innerHTML = `<i class="fas fa-info-circle"></i> السلة فارغة بالفعل`;
+            return;
+        }
+        if (confirm("⚠️ هل أنت متأكد من تفريغ السلة بالكامل؟")) {
+            cart = [];
+            renderCart();
+            saveCartToLocal();
+            if (statusDiv) statusDiv.innerHTML = `<i class="fas fa-trash-alt"></i> تم تفريغ السلة بنجاح`;
+            setTimeout(() => {
+                if (statusDiv && statusDiv.innerHTML.includes("تفريغ"))
+                    statusDiv.innerHTML = `<i class="fas fa-camera"></i> الكاميرا تعمل، امسح QR لإضافة منتجات جديدة`;
+            }, 2000);
+        }
+    }
+
+    // ========== معالجة مسح QR code ==========
+    // هذه الدالة تُستدعى كلما تم مسح كود QR بنجاح
+    function onQRCodeSuccess(decodedText, decodedResult) {
+        if (!isScanning) return; // أمان إضافي
+        console.log("QR scanned:", decodedText);
+        
+        // 1. محاولة الربط المباشر مع productsDB
+        let matchedProduct = null;
+        let matchedId = null;
+        
+        if (productsDB[decodedText]) {
+            matchedId = decodedText;
+            matchedProduct = productsDB[decodedText];
+        } else {
+            // 2. دعم مرن لبعض النصوص الشائعة (للتجربة)
+            const lower = decodedText.toLowerCase();
+            if (lower.includes("biscuit") || lower.includes("بسكويت") || lower === "biscuit") {
+                matchedId = "biscuit-jod";
+                matchedProduct = productsDB["biscuit-jod"];
+            } else if (lower.includes("soda") || lower.includes("عصير غازي") || lower.includes("كولا") || lower === "soda-fizz") {
+                matchedId = "soda-fizz";
+                matchedProduct = productsDB["soda-fizz"];
+            } else if (lower.includes("orange") || lower.includes("برتقال")) {
+                matchedId = "soda-orange";
+                matchedProduct = productsDB["soda-orange"];
+            } else if (lower.includes("chips") || lower.includes("رقائق") || lower.includes("بطاطس")) {
+                matchedId = "chips-snack";
+                matchedProduct = productsDB["chips-snack"];
+            } else if (lower.includes("energy") || lower.includes("طاقة") || lower.includes("ريد بول")) {
+                matchedId = "energy-drink";
+                matchedProduct = productsDB["energy-drink"];
+            } else if (lower.includes("cracker") || lower.includes("مقرمشات")) {
+                matchedId = "cracker-delight";
+                matchedProduct = productsDB["cracker-delight"];
+            } else if (lower.includes("شوكولاتة") || lower.includes("chocolate")) {
+                matchedId = "chocolate-bar";
+                matchedProduct = productsDB["chocolate-bar"];
+            } else if (lower.includes("ماء") || lower.includes("water") || lower.includes("معدني")) {
+                matchedId = "water-bottle";
+                matchedProduct = productsDB["water-bottle"];
+            } else {
+                // QR غير معروف
+                if (statusDiv) {
+                    statusDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> المنتج غير مسجل: "${decodedText.substring(0, 25)}" غير موجود في قائمة الأسعار الأردنية`;
+                    setTimeout(() => {
+                        if (statusDiv && statusDiv.innerHTML.includes("غير مسجل"))
+                            statusDiv.innerHTML = `<i class="fas fa-camera"></i> جاهز للمسح، تأكد من QR صحيح`;
+                    }, 2500);
+                }
+                return;
+            }
+        }
+        
+        if (matchedProduct && matchedId) {
+            // تم التعرف على المنتج، إضافته إلى السلة (كل مسحة = إضافة واحدة)
+            addProductToCart(matchedId, matchedProduct.name, matchedProduct.price);
+        } else {
+            if (statusDiv) {
+                statusDiv.innerHTML = `<i class="fas fa-ban"></i> هذا الكود غير معتمد في متجر الأردن`;
+                setTimeout(() => {
+                    if (statusDiv && statusDiv.innerHTML.includes("غير معتمد"))
+                        statusDiv.innerHTML = `<i class="fas fa-camera"></i> امسح QR كود صالح`;
+                }, 2000);
+            }
+        }
+    }
+    
+    function onQRCodeError(errMsg) {
+        // تجاهل أخطاء المسح العادية، لا نزعج المستخدم
+        // يمكن تسجيلها اختيارياً
+        // console.warn(errMsg);
+    }
+    
+    // ========== تشغيل الكاميرا فوراً عند تحميل الصفحة ==========
+    async function initCameraDirectly() {
+        const qrReaderElement = document.getElementById('qr-reader');
+        if (!qrReaderElement) return;
+        
+        // تنظيف أي كاميرا سابقة
+        if (html5QrCode) {
+            try {
+                if (isScanning) await html5QrCode.stop();
+                await html5QrCode.clear();
+            } catch(e) { console.warn(e); }
+        }
+        
+        html5QrCode = new Html5Qrcode("qr-reader");
+        const config = { fps: 12, qrbox: { width: 280, height: 280 }, aspectRatio: 1.0 };
+        
+        try {
+            await html5QrCode.start({ facingMode: "environment" }, config, onQRCodeSuccess, onQRCodeError);
+            isScanning = true;
+            if (statusDiv) {
+                statusDiv.innerHTML = `<i class="fas fa-check-circle" style="color:#0f0;"></i> ✅ الكاميرا نشطة - وجّه الكاميرا إلى QR code المنتج لإضافته إلى السلة`;
+            }
+        } catch (err) {
+            console.error("فشل تشغيل الكاميرا:", err);
+            if (statusDiv) {
+                statusDiv.innerHTML = `<i class="fas fa-times-circle"></i> تعذر الوصول إلى الكاميرا. تأكد من منح الإذن وإعادة تحميل الصفحة. الخطأ: ${err}`;
+            }
+            isScanning = false;
+        }
+    }
+    
+    // دالة لإعادة ضبط الكاميرا إذا توقفت بشكل غير متوقع (اختياري)
+    window.addEventListener('load', () => {
+        loadCartFromLocal();   // تحميل السلة المحفوظة
+        
+        // بدء الكاميرا مباشرة (بطلب الإذن)
+        initCameraDirectly().catch(e => {
+            if (statusDiv) statusDiv.innerHTML = `<i class="fas fa-exclamation"></i> حدثت مشكلة في الكاميرا: ${e.message}`;
+        });
+    });
+    
+    // تفريغ السلة
+    if (clearCartBtn) {
+        clearCartBtn.addEventListener('click', clearCart);
+    }
+    
+    // إضافة استماع لإعادة بدء الكاميرا في حال فقدان السياق (اختياري للنظافة)
+    window.addEventListener('beforeunload', () => {
+        if (html5QrCode && isScanning) {
+            html5QrCode.stop().catch(e=>console.warn);
+        }
+    });
+    
+    // رسالة ترحيب صغيرة متحركة عند طلب الإذن
+    setTimeout(() => {
+        if (statusDiv && statusDiv.innerHTML.includes("جارٍ تشغيل")) {
+            statusDiv.innerHTML = `<i class="fas fa-camera"></i> الرجاء السماح باستخدام الكاميرا، ثم وجّه الكاميرا إلى QR code`;
+        }
+    }, 500);
+</script>
+</body>
+</html>
